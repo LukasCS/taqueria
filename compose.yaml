@@ -1,0 +1,70 @@
+# Taqueria: six services and a saga.   customers -> counter -> orders -> pantry, payments, kitchen, delivery
+#   docker compose up -d --build      then open http://127.0.0.1:8091
+#   docker compose down -v
+name: taqueria
+
+x-service: &service
+  image: taqueria/services   # one image; each service is one file in it
+  build: ./services
+  read_only: true
+  cap_drop: [ALL]
+  security_opt: ["no-new-privileges:true"]
+  mem_limit: 200m
+  pids_limit: 60
+  networks: [inside]
+  tmpfs: ["/data:uid=1000,gid=1000,size=64m"]   # each service's own database; gone when the container is removed
+
+x-env: &env
+  DATA: /data
+  MODE: "${MODE:-safe}"
+  LOST: "${LOST:-0}"
+
+services:
+  counter:
+    <<: *service
+    command: ["node", "--require", "./lib/telemetry.cjs", "counter.cjs"]
+    environment: { <<: *env, OTEL_SERVICE_NAME: counter, LOST: "0", WEB: /web }
+    volumes: ["./web:/web:ro"]
+    ports: ["127.0.0.1:${COUNTER_PORT:-8091}:8080"]
+    networks: [inside, outside]
+
+  orders:
+    <<: *service
+    # Built to be killed: the keeper starts it again at once, and it picks every unfinished order up.
+    command: ["node", "lib/keeper.cjs", "orders.cjs"]
+    environment: { <<: *env, OTEL_SERVICE_NAME: orders, LOST: "0", CRASH: "${CRASH:-0}" }
+    volumes: ["orders-data:/data"]   # must outlive the process, or a restart would forget the orders in the works
+    tmpfs: []
+
+  pantry:
+    <<: *service
+    command: ["node", "--require", "./lib/telemetry.cjs", "pantry.cjs"]
+    environment: { <<: *env, OTEL_SERVICE_NAME: pantry, PINEAPPLE: "${PINEAPPLE:-400}" }
+  payments:
+    <<: *service
+    command: ["node", "--require", "./lib/telemetry.cjs", "payments.cjs"]
+    environment: { <<: *env, OTEL_SERVICE_NAME: payments, BUSINESS: "${DECLINED:-0.05}" }
+  kitchen:
+    <<: *service
+    command: ["node", "--require", "./lib/telemetry.cjs", "kitchen.cjs"]
+    environment: { <<: *env, OTEL_SERVICE_NAME: kitchen, BUSINESS: "${OVERLOADED:-0.05}" }
+  delivery:
+    <<: *service
+    command: ["node", "--require", "./lib/telemetry.cjs", "delivery.cjs"]
+    environment: { <<: *env, OTEL_SERVICE_NAME: delivery, BUSINESS: "${NO_RIDER:-0.05}" }
+
+  customers:
+    <<: *service
+    command: ["node", "--require", "./lib/telemetry.cjs", "customers.cjs"]
+    environment: { OTEL_SERVICE_NAME: customers, RATE: "${RATE:-2}", ORDERS: "${ORDERS:-0}" }
+    depends_on: [counter, orders, pantry, payments, kitchen, delivery]
+
+volumes:
+  orders-data:
+
+networks:
+  # The services talk here; nothing on it can reach the internet.
+  inside:
+    internal: true
+  # Only the counter is also on this one, so that its port can be opened to the laptop.
+  outside: {}

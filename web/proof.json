@@ -1,0 +1,36 @@
+{
+ "date": "2026-12-10",
+ "orders": 1000,
+ "lostPercent": 15,
+ "crashPercent": 1,
+ "runs": [
+  {
+   "mode": "safe",
+   "orders": 1000,
+   "delivered": 844,
+   "rejected": 156,
+   "retries": 936,
+   "crashes": 104,
+   "chargedTwice": 0,
+   "moneyOff": 0,
+   "cookedTwice": 0,
+   "dispatchedTwice": 0,
+   "stockOff": 0,
+   "clean": true
+  },
+  {
+   "mode": "naive",
+   "orders": 1000,
+   "delivered": 848,
+   "rejected": 152,
+   "retries": 834,
+   "crashes": 123,
+   "chargedTwice": 125,
+   "moneyOff": 1502200,
+   "cookedTwice": 141,
+   "dispatchedTwice": 112,
+   "stockOff": 1816,
+   "clean": false
+  }
+ ]
+}

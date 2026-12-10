@@ -1,0 +1,99 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Taqueria</title>
+<meta name="description" content="A taco order passes through six services. When one of them says no, loses its answer or dies, the order is finished or undone, and an audit of every service's books shows whether the money and the stock still agree.">
+<meta name="color-scheme" content="dark">
+<link rel="icon" href="icon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<header>
+  <h1>Taqueria</h1>
+  <p class="lead">An order passes through six services: the pantry holds the ingredients, payments charges the card, the kitchen cooks, a rider is sent. Any of them can say no, lose its answer, or the service that runs the order can die in the middle. The order is then finished or undone, never left half done.</p>
+  <p id="mode" class="mode" role="status">Looking for the counter</p>
+</header>
+<main>
+  <section id="replay" class="panel" aria-labelledby="replay-title" hidden>
+    <h2 id="replay-title">Recording</h2>
+    <p id="replay-about"></p>
+    <div class="controls">
+      <button type="button" id="play" aria-pressed="true">Pause</button>
+      <label for="scrub">Second <output id="clock" for="scrub">0</output> of <span id="length">0</span></label>
+      <input type="range" id="scrub" min="0" max="0" step="1" value="0">
+    </div>
+    <p id="note" class="soft" role="status"></p>
+  </section>
+
+  <section aria-labelledby="books-title">
+    <h2 id="books-title">Do the books agree?</h2>
+    <p class="soft">Every service keeps its own books. The audit reads all of them and compares: the money payments kept against the price of what was delivered, the ingredients gone from the pantry against what was cooked.</p>
+    <p id="problem" class="problem" role="status" hidden></p>
+    <dl id="tiles" class="tiles"></dl>
+    <ul id="found" class="found"></ul>
+  </section>
+
+  <div class="two">
+    <section aria-labelledby="pass-title">
+      <h2 id="pass-title">The last orders</h2>
+      <ol id="orders" class="orders"></ol>
+    </section>
+
+    <div>
+      <section aria-labelledby="order-title">
+        <h2 id="order-title">Order something</h2>
+        <form id="order" class="order">
+          <div id="menu" class="menu"></div>
+          <button type="submit">Place the order</button>
+          <p id="ordered" class="soft" role="status"></p>
+        </form>
+      </section>
+
+      <section aria-labelledby="break-title">
+        <h2 id="break-title">Break it</h2>
+        <div id="dials" class="dials"></div>
+        <div class="row">
+          <button type="button" id="crash">Crash the orders service</button>
+          <button type="button" id="restock">Restock 200 pineapple</button>
+        </div>
+        <p id="did" class="soft" role="status"></p>
+      </section>
+
+      <section aria-labelledby="stock-title">
+        <h2 id="stock-title">The pantry</h2>
+        <table>
+          <thead><tr><th scope="col">Ingredient</th><th scope="col" class="n">In stock</th><th scope="col" class="n">Held for orders</th></tr></thead>
+          <tbody id="stock"></tbody>
+        </table>
+      </section>
+    </div>
+  </div>
+
+  <section aria-labelledby="proof-title" id="proof-section">
+    <h2 id="proof-title">The same trouble, with and without the keys</h2>
+    <p id="proof-about" class="soft"></p>
+    <div class="scroll" tabindex="0" role="region" aria-labelledby="proof-title">
+      <table>
+        <thead><tr><th scope="col">How the services treat a repeated request</th><th scope="col" class="n">Orders</th><th scope="col" class="n">Calls repeated</th><th scope="col" class="n">Crashes</th><th scope="col" class="n">Charged twice</th><th scope="col" class="n">Money off</th><th scope="col" class="n">Cooked twice</th><th scope="col" class="n">Riders sent twice</th><th scope="col" class="n">Stock off</th></tr></thead>
+        <tbody id="proof"></tbody>
+      </table>
+    </div>
+  </section>
+
+  <section aria-labelledby="how-title">
+    <h2 id="how-title">How it works</h2>
+    <ol class="how">
+      <li>The orders service runs each order as a saga: five steps forward, and for each step that was done, a way to undo it.</li>
+      <li>It writes every step's result to its own database before the next step. After a crash it picks every unfinished order up where the database says it was.</li>
+      <li>It cannot know whether a call that got no answer was carried out. So it sends the same call again, with the same key.</li>
+      <li>Each service stores "this key is done, with this result" in the same database transaction as the work. A repeated key gets the first answer and changes nothing.</li>
+      <li>Undoing is not always putting back: cooked food cannot return to the pantry, so it is written off as waste and the money is returned.</li>
+    </ol>
+  </section>
+</main>
+<footer><p>Code and how it was checked: <a href="https://github.com/LukasCS/taqueria">github.com/LukasCS/taqueria</a></p></footer>
+<script src="main.js" type="module"></script>
+</body>
+</html>

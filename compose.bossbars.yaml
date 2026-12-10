@@ -1,0 +1,27 @@
+# Sends the taqueria's traces to a running Boss Bars (https://github.com/LukasCS/boss-bars), where each service
+# then shows up as a boss with a health bar. Start Boss Bars first, then:
+#   docker compose -f compose.yaml -f compose.bossbars.yaml up -d --build
+x-traced: &traced
+  networks: [inside, bossbars]
+
+x-where: &where
+  OTEL_EXPORTER_OTLP_ENDPOINT: http://collector:4318
+  OTEL_METRICS_EXPORTER: none
+  OTEL_LOGS_EXPORTER: none
+  OTEL_BSP_SCHEDULE_DELAY: "1000"
+
+services:
+  counter:
+    networks: [inside, outside, bossbars]
+    environment: *where
+  orders: { <<: *traced, environment: *where }
+  pantry: { <<: *traced, environment: *where }
+  payments: { <<: *traced, environment: *where }
+  kitchen: { <<: *traced, environment: *where }
+  delivery: { <<: *traced, environment: *where }
+  customers: { <<: *traced, environment: *where }
+
+networks:
+  bossbars:
+    external: true
+    name: ${BOSSBARS_NETWORK:-bossbars_raid}
